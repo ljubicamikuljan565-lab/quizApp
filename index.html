@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Kviz</title>
+  </head>
+  <body>
+    <h1>Kviz pitanja</h1>
+    <div id="quiz">Ucitavanje...</div>
+
+    <script>
+      var STORAGE_KEY = "quizAppAnswers";
+
+      function getSavedAnswers() {
+        var saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) {
+          return {};
+        }
+        try {
+          return JSON.parse(saved);
+        } catch (e) {
+          console.log("Neuspesno parsiranje sacuvanih odgovora", e);
+          return {};
+        }
+      }
+
+      fetch("quiz.json")
+        .then(function (response) {
+          return response.json();
+        })
+        .then(function (data) {
+          prikaziPitanja(data.quiz);
+        })
+        .catch(function () {
+          document.getElementById("quiz").innerHTML =
+            "Greska prilikom ucitavanja fajla.";
+        });
+
+      function prikaziPitanja(quiz) {
+        var container = document.getElementById("quiz");
+        container.innerHTML = "";
+        var sacuvani = getSavedAnswers();
+        var kljucevi = Object.keys(quiz).sort();
+
+        for (var i = 0; i < kljucevi.length; i++) {
+          var key = kljucevi[i];
+          var pitanje = quiz[key];
+          var div = document.createElement("div");
+
+          var naslov = document.createElement("h3");
+          naslov.textContent = "Question " + (i + 1) + ": " + pitanje.question;
+          div.appendChild(naslov);
+
+          for (var j = 0; j < pitanje.options.length; j++) {
+            var opcija = pitanje.options[j];
+            var id = key + "-" + j;
+
+            var radio = document.createElement("input");
+            radio.type = "radio";
+            radio.name = key;
+            radio.id = id;
+            radio.value = opcija;
+            radio.checked = sacuvani[key] === opcija;
+
+            radio.addEventListener("change", function (event) {
+              var prethodni = getSavedAnswers();
+              prethodni[event.target.name] = event.target.value;
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(prethodni));
+            });
+
+            var label = document.createElement("label");
+            label.htmlFor = id;
+            label.textContent = opcija;
+
+            div.appendChild(radio);
+            div.appendChild(label);
+            div.appendChild(document.createElement("br"));
+          }
+
+          container.appendChild(div);
+        }
+      }
+    </script>
+  </body>
+</html>
